@@ -4,9 +4,10 @@ import type { Context, PollingOptions } from "grammy";
 import { autoRetry } from "@grammyjs/auto-retry";
 import { I18n } from "@grammyjs/i18n";
 import { limit } from "@grammyjs/ratelimiter";
+import { Bot as GrammyBot } from "grammy";
+
 import { config } from "#config";
 import { botLogger } from "#logger";
-import { Bot as GrammyBot } from "grammy";
 
 import type { HelperContext } from "./middleware/helpers.ts";
 import type { LoggerContext } from "./middleware/logger.ts";
@@ -71,7 +72,9 @@ export class Bot extends GrammyBot<BotContext> {
     this.use(logger);
     this.use(helpers);
     this.use(this.i18n);
-    this.use(
+    // Only rate limit commands: regular group chatter must not count toward (or trigger) the limit.
+    this.on(
+      "::bot_command",
       limit({
         limit: 10,
         timeFrame: 10_000,
@@ -116,6 +119,7 @@ export class Bot extends GrammyBot<BotContext> {
 
   async run() {
     await this.setCommands();
+
     if (this.polling) {
       this.start(this.polling);
     } else {
